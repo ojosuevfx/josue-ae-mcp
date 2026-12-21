@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Josué AE Bridge</title>
+<style>
+  body{font:12px -apple-system,Helvetica,sans-serif;background:#232323;color:#ddd;margin:12px}
+  h1{font-size:13px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#777;display:inline-block}
+  .ok{background:#3fb950}.busy{background:#d29922}.bad{background:#f85149}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0 0 10px}
+  dt{color:#999}dd{margin:0;word-break:break-word}
+  button{background:#3a3a3a;color:#ddd;border:1px solid #555;border-radius:4px;padding:4px 10px;margin-right:6px;cursor:pointer}
+  #msg{color:#aaa;margin-top:8px;min-height:1em}
+</style></head>
+<body>
+<h1><span id="dot" class="dot"></span><span id="title">Josué AE Bridge</span></h1>
+<dl>
+  <dt>Status</dt><dd id="st">—</dd>
+  <dt>After</dt><dd id="ae">—</dd>
+  <dt>Agora</dt><dd id="cur">—</dd>
+  <dt>Feitos</dt><dd id="cnt">—</dd>
+  <dt>Último erro</dt><dd id="err">—</dd>
+</dl>
+<button id="ping">Testar</button><button id="reload">Recarregar ponte</button>
+<div id="msg"></div>
+<script>
+(function(){
+  var r = (typeof require==="function")?require:window.cep_node.require;
+  var fs=r("fs"), path=r("path"), os=r("os"), http=r("http");
+  var HOME=path.join(os.homedir(),".josue-ae-bridge");
+  function token(){ try{return fs.readFileSync(path.join(HOME,"token"),"utf8").trim();}catch(e){return "";} }
+  function call(method,p,cb){
+    var req=http.request({host:"127.0.0.1",port:47821,path:p,method:method,headers:{"x-jae-token":token()},timeout:8000},function(res){
+      var b="";res.on("data",function(c){b+=c;});res.on("end",function(){try{cb(null,JSON.parse(b));}catch(e){cb(e);}});
+    });
+    req.on("error",function(e){cb(e);}); req.on("timeout",function(){req.destroy(new Error("sem resposta"));}); req.end();
+  }
+  function $(id){return document.getElementById(id);}
+  function refresh(){
+    call("GET","/health",function(e,h){
+      var dot=$("dot");
+      if(e){dot.className="dot bad";$("st").textContent="Ponte parada ("+e.message+")";return;}
+      dot.className="dot "+(h.busy?"busy":(h.bridgeLoaded?"ok":"bad"));
+      $("st").textContent=h.bridgeLoaded?(h.busy?"Ocupado":"Conectado"):"Script não carregado";
+      $("ae").textContent=h.aeVersion||"?";
+      $("cur").textContent=h.current?(h.current.label+" ("+h.current.forS+" s)"):"—";
+      $("cnt").textContent=h.done+" ok · "+h.failed+" erro · "+h.timeouts+" tempo esgotado · fila "+h.queued;
+      $("err").textContent=h.lastError||"—";
+    });
+  }
+  $("ping").onclick=function(){$("msg").textContent="Testando…";call("GET","/ping",function(e,r){$("msg").textContent=e?("Falhou: "+e.message):(r.ok?"OK — After "+r.aeVersion:"Falhou: "+r.error);});};
+  $("reload").onclick=function(){$("msg").textContent="Recarregando…";call("POST","/reload",function(e,r){$("msg").textContent=e?("Falhou: "+e.message):(r.ok?"Ponte recarregada":"Falhou: "+r.error);refresh();});};
+  refresh(); setInterval(refresh,2000);
+})();
+</script>
+</body></html>

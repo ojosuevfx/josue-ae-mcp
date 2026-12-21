@@ -1,0 +1,39 @@
+{
+  "name": "josue-ae-mcp",
+  "version": "1.0.0",
+  "description": "MCP do After Effects com ponte CEP sempre conectada. Runtime baseado em kumoproductions/mcp-aftereffects (MIT).",
+  "keywords": [
+    "adobe",
+    "after-effects",
+    "aftereffects",
+    "claude",
+    "extendscript",
+    "llm",
+    "mcp",
+    "model-context-protocol",
+    "motion-graphics"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "Josué"
+  },
+  "bin": {
+    "josue-ae-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "jsx",
+    "LICENSE",
+    "UPSTREAM.md"
+  ],
+  "type": "module",
+  "main": "dist/index.js",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1",
+    "zod": "^4.3.6"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "private": true
+}
